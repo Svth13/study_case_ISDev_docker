@@ -66,12 +66,12 @@ docker run -d --name shorturl -p 8001:80 -v shorturl_data:/app/data shorturl-ser
 
 Результат выполнения:
 
-![Сборка тома 1_Short URL-сервис](src\img\1_build_shorturl-service.jpg)
+![Сборка тома 1_Short URL-сервис](src/img/1_build_shorturl-service.jpg)
 
-![Сборка тома 2_ToDo-сервис](src\img\2_build_todo-service.jpg)
+![Сборка тома 2_ToDo-сервис](src/img/2_build_todo-service.jpg)
 
 
-![Выполнение dokcer ps](src\img\3_ps.jpg)
+![Выполнение dokcer ps](src/img/3_ps.jpg)
 
 ## Проверка работоспособности
 
@@ -105,9 +105,9 @@ curl -i -X DELETE http://localhost:8000/items/1
 
 Результат выполнения:
 
-![Создание задачи](src\img\4_craete_task.jpg)
+![Создание задачи](src/img/4_craete_task.jpg)
 
-![Список задач](src\img\5_task_list.jpg)
+![Список задач](src/img/5_task_list.jpg)
 
 ### Short URL-сервис
 
@@ -128,9 +128,9 @@ curl http://localhost:8001/stats/Ab3xY9
 ```
 Результат выполнения:
 
-![Создание ссылки](src\img\6_post_url.jpg)
+![Создание ссылки](src/img/6_post_url.jpg)
 
-![Инфо о ссылке](src\img\7_url_info.jpg)
+![Инфо о ссылке](src/img/7_url_info.jpg)
 
 
 
@@ -147,7 +147,7 @@ curl http://localhost:8001/stats/<short_id>
 ```
 
 Результат проверки сохранности:
-![Рестарт контейнера](src\img\8_rebut_chek.jpg)
+![Рестарт контейнера](src/img/8_rebut_chek.jpg)
 
 
 
