@@ -5,28 +5,10 @@
 # Микросервисы ToDo и Short URL (FastAPI + SQLite + Docker)
 
 Два независимых FastAPI-приложения. Каждый хранит данные в SQLite в директории
-`/app/data`, которая при запуске контейнера подключается как **именованный
-Docker-том**, поэтому данные переживают перезапуск и пересоздание контейнеров.
+`/app/data`, которая при запуске контейнера подключается как именованный
+Docker-том, поэтому данные переживают перезапуск и пересоздание контейнеров.
 Автодокументация каждого сервиса доступна по адресу `/docs`.
 
-## Структура проекта
-
-```
-.
-├── todo_service/            # ToDo-сервис (CRUD задач)
-│   ├── main.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .dockerignore
-├── shorturl_service/        # Сервис сокращения URL
-│   ├── main.py
-│   ├── requirements.txt
-│   ├── Dockerfile
-│   └── .dockerignore
-├── docker-compose.yml       # запуск обоих сервисов одной командой
-├── check_services.py        # smoke-тесты всех эндпоинтов + проверка персистентности
-└── README.md
-```
 
 ## API
 
@@ -55,7 +37,7 @@ Docker-том**, поэтому данные переживают перезап
 (`Content-Disposition: attachment`). Таблица `urls` создаётся автоматически при
 старте. Файл БД: `/app/data/shorturl.db`.
 
-## Запуск в Docker (основной способ)
+## Запуск в Docker 
 
 ### 1. Создать именованные тома
 
@@ -82,25 +64,29 @@ docker run -d --name shorturl -p 8001:80 -v shorturl_data:/app/data shorturl-ser
 копирует код, объявляет `VOLUME /app/data` и запускает Uvicorn на порту 80
 (`uvicorn main:app --host 0.0.0.0 --port 80`).
 
+Результат выполнения:
 
-### Альтернатива: docker compose
+![Сборка тома 1_Short URL-сервис](src\img\1_build_shorturl-service.jpg)
 
-```bash
-docker compose up -d --build
-```
+![Сборка тома 2_ToDo-сервис](src\img\2_build_todo-service.jpg)
 
-Тома `todo_data` и `shorturl_data` создаются автоматически, порты те же.
+
+![Выполнение dokcer ps](src\img\3_ps.jpg)
 
 ## Проверка работоспособности
 
+Проверка работоспособности сервисов проводилась в терминале VS Code. Синтаксис Powershell.
+
 ### ToDo-сервис
 
-```bash
+```Powershell
 # Создать задачу
-curl -i -X POST http://localhost:8000/items \
-     -H "Content-Type: application/json" \
-     -d '{"title": "Купить молоко", "description": "2 литра"}'
-# -> 201, {"id":1,"title":"Купить молоко","description":"2 литра","completed":false}
+curl -i -X POST http://localhost:8000/items 
+     -H "Content-Type: application/json" 
+     -d '{"title": "Купить хлеб]", "description": "2 булки"}'
+
+
+
 
 # Список задач
 curl http://localhost:8000/items
@@ -109,52 +95,62 @@ curl http://localhost:8000/items
 curl http://localhost:8000/items/1
 
 # Обновить (отметить выполненной)
-curl -X PUT http://localhost:8000/items/1 \
-     -H "Content-Type: application/json" \
+curl -X PUT http://localhost:8000/items/1 
+     -H "Content-Type: application/json" 
      -d '{"completed": true}'
 
 # Удалить
-curl -i -X DELETE http://localhost:8000/items/1   # -> 204
+curl -i -X DELETE http://localhost:8000/items/1   
 ```
+
+Результат выполнения:
+
+![Создание задачи](src\img\4_craete_task.jpg)
+
+![Список задач](src\img\5_task_list.jpg)
 
 ### Short URL-сервис
 
-```bash
+```Powershell
 # Создать короткую ссылку
 curl -i -X POST http://localhost:8001/shorten \
      -H "Content-Type: application/json" \
      -d '{"url": "https://example.com/very/long/path?with=params"}'
-# -> 201, {"short_id":"Ab3xY9","short_url":"http://localhost:8001/Ab3xY9","full_url":"..."}
+
 
 # Редирект (подставьте свой short_id)
-curl -i http://localhost:8001/Ab3xY9        # -> 307, Location: полный URL
-curl -L http://localhost:8001/Ab3xY9        # перейти по ссылке
+curl -i http://localhost:8001/<Короткая ссылка>        # полный URL
+curl -L http://localhost:8001/<Короткая ссылка>        # перейти по ссылке
 
 # Информация о ссылке
 curl http://localhost:8001/stats/Ab3xY9
-# -> {"short_id":"Ab3xY9","full_url":"...","created_at":"...","clicks":1}
+
 ```
+Результат выполнения:
+
+![Создание ссылки](src\img\6_post_url.jpg)
+
+![Инфо о ссылке](src\img\7_url_info.jpg)
+
+
+
 
 ### Проверка сохранности данных после перезапуска
 
+Данные не пропадают, потому что файлы базы данных `todo.db` и `shorturl.db` лежат в
+именованных томах `todo_data` и `shorturl_data`, а не в слое контейнера.
+
 ```bash
 docker restart todo shorturl
-# подождать пару секунд и убедиться, что данные на месте:
 curl http://localhost:8000/items
 curl http://localhost:8001/stats/<short_id>
 ```
 
-Данные не пропадают, потому что файлы `todo.db` и `shorturl.db` лежат в
-именованных томах `todo_data` и `shorturl_data`, а не в слое контейнера.
-Даже после `docker rm` и повторного `docker run` с теми же томами данные сохранятся.
+Результат проверки сохранности:
+![Рестарт контейнера](src\img\8_rebut_chek.jpg)
 
-### Автоматический прогон всех проверок
 
-```bash
-python3 check_services.py                        # все эндпоинты обоих сервисов
-docker restart todo shorturl && sleep 3
-python3 check_services.py --verify-persistence   # данные пережили перезапуск
-```
+
 
 
 
